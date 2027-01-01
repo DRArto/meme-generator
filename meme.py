@@ -177,12 +177,13 @@ class MemeGenerator:
 
         bottom_first_y = height - 24 - (len(bottom_lines) - 1) * line_height
         parts = [
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
-            f'height="{height}" viewBox="0 0 {width} {height}">',
+            (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
+             f'height="{height}" viewBox="0 0 {width} {height}">'),
             f"  <title>{html.escape(self.alt_text(meme))}</title>",
             f'  <rect width="{width}" height="{height}" fill="{template.background}"/>',
-            f'  <rect x="16" y="16" width="{width - 32}" height="{height - 32}" '
-            f'fill="none" stroke="{template.accent}" stroke-width="6"/>',
+            (f'  <rect x="16" y="16" width="{width - 32}" '
+             f'height="{height - 32}" fill="none" '
+             f'stroke="{template.accent}" stroke-width="6"/>'),
         ]
         if top_lines:
             parts.append("  " + text_block(top_lines, 24 + size))
@@ -199,7 +200,7 @@ class MemeGenerator:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "MemeGenerator":
+    def from_dict(cls, data: dict) -> MemeGenerator:
         templates = tuple(
             Template(
                 name=t["name"],
@@ -220,7 +221,7 @@ class MemeGenerator:
         Path(path).write_text(json.dumps(self.to_dict(), indent=2), encoding="utf-8")
 
     @classmethod
-    def load(cls, path: str | Path) -> "MemeGenerator":
+    def load(cls, path: str | Path) -> MemeGenerator:
         return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
 
 
