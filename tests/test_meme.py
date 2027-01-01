@@ -92,6 +92,13 @@ class RenderTests(unittest.TestCase):
         self.assertIn("#1B1F3B", svg)
         self.assertNotIn("<3", svg)
 
+    def test_alt_and_share_text(self):
+        generator = MemeGenerator()
+        meme = generator.create("neon-arcade", "Final boss", "One HP left")
+        self.assertIn("Top text: Final boss", generator.alt_text(meme))
+        self.assertIn("#neonarcade", generator.share_text(meme))
+        self.assertIn("<title>", generator.render_svg(meme))
+
     def test_round_trip_through_dict(self):
         generator = MemeGenerator()
         meme = generator.create("paper-note", "Revision time", "Chapter 4")

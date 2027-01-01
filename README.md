@@ -15,6 +15,8 @@ renders to a self-contained SVG you can open in any browser.
   long text still fits the panel
 - Render any meme to SVG (caption text is HTML-escaped)
 - Like memes, see what is trending, search by caption or template
+- Alt text for screen readers (also embedded as the SVG title) and a
+  ready-to-paste share caption with hashtags
 - Save/load templates and memes as JSON
 
 ## How to use
@@ -40,7 +42,7 @@ You need Python 3.10 or newer. There is nothing to install.
    5 templates, 2 memes
    [midnight-thoughts] One more episode, I said / It is now 3 AM (7 likes)
    [sunrise-win] Woke up at 5 AM / Day 11 of building in public (3 likes)
-   SVG preview: 779 characters
+   SVG preview: 901 characters
    ```
 
 3. See the templates you can use:

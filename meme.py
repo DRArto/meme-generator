@@ -140,6 +140,20 @@ class MemeGenerator:
     def trending(self, limit: int = 5) -> list[Meme]:
         return sorted(self._memes, key=lambda m: (-m.likes, m.id))[:limit]
 
+    # -- accessibility / sharing ------------------------------------------
+    def alt_text(self, meme: Meme) -> str:
+        """Plain-language description for screen readers and alt attributes."""
+        template = self._templates[meme.template.lower()]
+        return (
+            f"Meme on the {template.name} template. "
+            f"Top text: {meme.top_text or '(none)'}. "
+            f"Bottom text: {meme.bottom_text or '(none)'}."
+        )
+
+    def share_text(self, meme: Meme) -> str:
+        """One-line caption to paste when sharing the meme elsewhere."""
+        return f"{meme.caption()} #{meme.template.replace('-', '')} #memes"
+
     # -- rendering ---------------------------------------------------------
     def render_svg(self, meme: Meme, width: int = 640, height: int = 480) -> str:
         """Render one meme as a standalone SVG string (text is escaped)."""
@@ -165,6 +179,7 @@ class MemeGenerator:
         parts = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
             f'height="{height}" viewBox="0 0 {width} {height}">',
+            f"  <title>{html.escape(self.alt_text(meme))}</title>",
             f'  <rect width="{width}" height="{height}" fill="{template.background}"/>',
             f'  <rect x="16" y="16" width="{width - 32}" height="{height - 32}" '
             f'fill="none" stroke="{template.accent}" stroke-width="6"/>',
