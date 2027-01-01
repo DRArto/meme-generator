@@ -12,6 +12,7 @@ import argparse
 import html
 import json
 import random
+import re
 import textwrap
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -43,9 +44,17 @@ BUILTIN_TEMPLATES: tuple[Template, ...] = (
 )
 
 
+def clean_text(text: str) -> str:
+    """Drop control characters (they break SVG) and collapse whitespace."""
+    without_controls = "".join(
+        ch if ch.isprintable() or ch in " \t\n" else " " for ch in text
+    )
+    return " ".join(without_controls.split())
+
+
 def wrap_caption(text: str, width: int = 22) -> list[str]:
     """Upper-case and word-wrap a caption for the classic meme look."""
-    cleaned = " ".join(text.split()).upper()
+    cleaned = clean_text(text).upper()
     if not cleaned:
         return []
     return textwrap.wrap(cleaned, width=width)
@@ -72,7 +81,8 @@ class Meme:
     id: int = 0
 
     def caption(self) -> str:
-        parts = [p.strip() for p in (self.top_text, self.bottom_text) if p.strip()]
+        parts = [clean_text(p) for p in (self.top_text, self.bottom_text)]
+        parts = [p for p in parts if p]
         return " / ".join(parts)
 
 
@@ -146,13 +156,14 @@ class MemeGenerator:
         template = self._templates[meme.template.lower()]
         return (
             f"Meme on the {template.name} template. "
-            f"Top text: {meme.top_text or '(none)'}. "
-            f"Bottom text: {meme.bottom_text or '(none)'}."
+            f"Top text: {clean_text(meme.top_text) or '(none)'}. "
+            f"Bottom text: {clean_text(meme.bottom_text) or '(none)'}."
         )
 
     def share_text(self, meme: Meme) -> str:
         """One-line caption to paste when sharing the meme elsewhere."""
-        return f"{meme.caption()} #{meme.template.replace('-', '')} #memes"
+        hashtag = re.sub(r"[^A-Za-z0-9]", "", meme.template)
+        return f"{meme.caption()} #{hashtag} #memes"
 
     # -- rendering ---------------------------------------------------------
     def render_svg(self, meme: Meme, width: int = 640, height: int = 480) -> str:

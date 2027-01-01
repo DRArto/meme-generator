@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from meme import MemeGenerator, Template, font_size_for, wrap_caption
+from meme import MemeGenerator, Template, clean_text, font_size_for, wrap_caption
 
 
 class TemplateTests(unittest.TestCase):
@@ -98,6 +98,14 @@ class RenderTests(unittest.TestCase):
         self.assertIn("Top text: Final boss", generator.alt_text(meme))
         self.assertIn("#neonarcade", generator.share_text(meme))
         self.assertIn("<title>", generator.render_svg(meme))
+
+    def test_control_characters_and_multiline_captions(self):
+        generator = MemeGenerator()
+        meme = generator.create("neon-arcade", "Line one\nline\x0btwo", "Done")
+        svg = generator.render_svg(meme)
+        self.assertNotIn("\x0b", svg)
+        self.assertEqual(clean_text("a\x0bb  c"), "a b c")
+        self.assertNotIn("\n", generator.share_text(meme))
 
     def test_round_trip_through_dict(self):
         generator = MemeGenerator()
