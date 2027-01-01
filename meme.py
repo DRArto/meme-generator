@@ -12,6 +12,7 @@ import argparse
 import html
 import json
 import random
+import re
 import textwrap
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -43,9 +44,17 @@ BUILTIN_TEMPLATES: tuple[Template, ...] = (
 )
 
 
+def clean_text(text: str) -> str:
+    """Drop control characters (they break SVG) and collapse whitespace."""
+    without_controls = "".join(
+        ch if ch.isprintable() or ch in " \t\n" else " " for ch in text
+    )
+    return " ".join(without_controls.split())
+
+
 def wrap_caption(text: str, width: int = 22) -> list[str]:
     """Upper-case and word-wrap a caption for the classic meme look."""
-    cleaned = " ".join(text.split()).upper()
+    cleaned = clean_text(text).upper()
     if not cleaned:
         return []
     return textwrap.wrap(cleaned, width=width)
@@ -72,7 +81,8 @@ class Meme:
     id: int = 0
 
     def caption(self) -> str:
-        parts = [p.strip() for p in (self.top_text, self.bottom_text) if p.strip()]
+        parts = [clean_text(p) for p in (self.top_text, self.bottom_text)]
+        parts = [p for p in parts if p]
         return " / ".join(parts)
 
 
@@ -140,6 +150,21 @@ class MemeGenerator:
     def trending(self, limit: int = 5) -> list[Meme]:
         return sorted(self._memes, key=lambda m: (-m.likes, m.id))[:limit]
 
+    # -- accessibility / sharing ------------------------------------------
+    def alt_text(self, meme: Meme) -> str:
+        """Plain-language description for screen readers and alt attributes."""
+        template = self._templates[meme.template.lower()]
+        return (
+            f"Meme on the {template.name} template. "
+            f"Top text: {clean_text(meme.top_text) or '(none)'}. "
+            f"Bottom text: {clean_text(meme.bottom_text) or '(none)'}."
+        )
+
+    def share_text(self, meme: Meme) -> str:
+        """One-line caption to paste when sharing the meme elsewhere."""
+        hashtag = re.sub(r"[^A-Za-z0-9]", "", meme.template)
+        return f"{meme.caption()} #{hashtag} #memes"
+
     # -- rendering ---------------------------------------------------------
     def render_svg(self, meme: Meme, width: int = 640, height: int = 480) -> str:
         """Render one meme as a standalone SVG string (text is escaped)."""
@@ -163,11 +188,13 @@ class MemeGenerator:
 
         bottom_first_y = height - 24 - (len(bottom_lines) - 1) * line_height
         parts = [
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
-            f'height="{height}" viewBox="0 0 {width} {height}">',
+            (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
+             f'height="{height}" viewBox="0 0 {width} {height}">'),
+            f"  <title>{html.escape(self.alt_text(meme))}</title>",
             f'  <rect width="{width}" height="{height}" fill="{template.background}"/>',
-            f'  <rect x="16" y="16" width="{width - 32}" height="{height - 32}" '
-            f'fill="none" stroke="{template.accent}" stroke-width="6"/>',
+            (f'  <rect x="16" y="16" width="{width - 32}" '
+             f'height="{height - 32}" fill="none" '
+             f'stroke="{template.accent}" stroke-width="6"/>'),
         ]
         if top_lines:
             parts.append("  " + text_block(top_lines, 24 + size))
@@ -184,7 +211,7 @@ class MemeGenerator:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "MemeGenerator":
+    def from_dict(cls, data: dict) -> MemeGenerator:
         templates = tuple(
             Template(
                 name=t["name"],
@@ -205,7 +232,7 @@ class MemeGenerator:
         Path(path).write_text(json.dumps(self.to_dict(), indent=2), encoding="utf-8")
 
     @classmethod
-    def load(cls, path: str | Path) -> "MemeGenerator":
+    def load(cls, path: str | Path) -> MemeGenerator:
         return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
 
 
